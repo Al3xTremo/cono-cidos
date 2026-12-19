@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ibKMb1rfuL/ppPSsZroIggCbFpkRBpPl7IVG6cS1urk=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P9vOJ09UFvvXC1uaxUUP3jiNDMx8eP3yHt/P7hztBik=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
@@ -209,6 +209,9 @@ main.lk .form::after{inset:-102px -142px;border:1px dashed rgba(200,168,255,.18)
 #zoom{position:fixed;right:14px;bottom:146px;display:none;flex-direction:column;gap:1px;z-index:4;overflow:visible}
 body.on #zoom{display:flex}#zoom button{border:0;border-radius:0;width:38px;padding:7px 0;font-size:17px;background:transparent}#zoom button:first-child{border-radius:13px 13px 0 0}#zoom button:last-child{border-radius:0 0 13px 13px}
 #hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:12px;color:var(--mute);pointer-events:none;display:none;opacity:0;z-index:1}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);padding:9px 15px;border-radius:99px;background:rgba(15,19,48,.92);border:1px solid rgba(160,175,255,.35);box-shadow:0 12px 32px rgba(0,0,0,.5);color:#e8ecff;font-size:13px;z-index:25;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{border-color:rgba(255,154,168,.55);color:#ffb3bf}
 body.on #hint{display:block;animation:hint 14s ease forwards}
 @keyframes hint{0%{opacity:0}8%,80%{opacity:1}100%{opacity:0}}
 @media(max-width:700px){#hint{display:none!important}body.on #zoom{bottom:14px}#panel{top:auto;bottom:62px;left:14px;right:14px;width:auto;max-height:52%}#q{max-width:none;flex:1}#bar h1 span,#st{display:none}#bar .t{display:none}#bar{flex-wrap:wrap}#bar .sp{display:none}#lk{margin-left:auto}#sum{width:auto;right:14px}body.on #mini{display:none}}
@@ -235,7 +238,7 @@ body.on #hint{display:block;animation:hint 14s ease forwards}
   <div class="chips2"><span class="pill"><i class="d" style="background:#8aa4ff;box-shadow:0 0 8px #8aa4ff"></i><b id="nP">0</b>personas</span><span class="pill"><i class="d" style="background:#f28ba8;box-shadow:0 0 8px #f28ba8"></i><b id="nL">0</b>conexiones</span><span class="pill"><i class="d" style="background:#f2c879;box-shadow:0 0 8px #f2c879"></i><b id="nG">0</b>galaxias</span></div>
   <span class="sp"></span>
   <button id="ip" aria-label="Importar" data-tip="Carga un Excel o CSV. Se lee en tu navegador y se guarda cifrado: no sale de tu dispositivo."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V9M7 14l5-5 5 5M4 3h16"/></svg><b class="t">Importar</b></button>
-  <button id="exp" aria-label="Exportar" data-tip="Descarga tu archivo cifrado vault.json para subirlo a GitHub."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><b class="t">Exportar</b></button>
+  <button id="exp" aria-label="Exportar" data-tip="Descarga una copia de seguridad cifrada (vault.json)."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><b class="t">Exportar</b></button>
   <button id="lk" aria-label="Salir" data-tip="Cierra la sesión y vuelve a pedir la contraseña."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><b class="t">Salir</b></button>
 </div>
 <div id="legend"></div>
@@ -246,6 +249,7 @@ body.on #hint{display:block;animation:hint 14s ease forwards}
 <input type="file" id="xf" accept=".xlsx,.xls,.csv" hidden>
 <div id="zoom" class="glass"><button id="zi" aria-label="Acercar" data-tip="Acercar">+</button><button id="zo" aria-label="Alejar" data-tip="Alejar">−</button><button id="zf" aria-label="Ver todo" data-tip="Ver todo el universo">⌂</button></div>
 <div id="tip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="hint">Arrastra para moverte · rueda para zoom · clic en una persona</div>
 <canvas id="mini" class="glass" aria-label="Minimapa"></canvas>
 
@@ -279,26 +283,43 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const TE=new TextEncoder(), TD=new TextDecoder();
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))), ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 
-/* ---------- Cifrado: AES-256-GCM + PBKDF2-SHA256 (todo en el navegador) ----------
-   - La contraseña NUNCA se guarda ni se envía: tras abrir, solo queda en memoria una clave
-     AES no exportable (CryptoKey) que ni el propio código puede leer.
-   - 1.000.000 de iteraciones PBKDF2: cada intento de adivinar la contraseña es muy costoso.
-   - AES-GCM autentica los datos: cualquier manipulación de vault.json se detecta. */
-const IT=1000000, AAD=TE.encode('conocidos-vault-v2');
-let KEY=null, SALT=null;
-async function derive(pw,salt,it){
+/* ---------- Cifrado: AES-256-GCM + PBKDF2-SHA256 (cero conocimiento) ----------
+   - La contraseña NUNCA se guarda ni se envía.
+   - Una sola derivación PBKDF2 (1.000.000 iteraciones, 512 bits) genera dos mitades independientes:
+     1) Clave AES-256-GCM no exportable (CryptoKey): nunca sale del navegador.
+     2) Prueba de autenticación (SHA-256 de la segunda mitad): demuestra al servidor que conoces
+        la contraseña sin revelarla ni revelar la clave de cifrado.
+   - AES-GCM autentica los datos: cualquier manipulación se detecta al descifrar. */
+const IT=1000000, AAD2=TE.encode('conocidos-vault-v2'), AAD3=TE.encode('conocidos-vault-v3');
+let KEY=null, AUTH=null, SALT=null, CLOUD=false, cloudTs=0;
+async function derivePair(pw,salt,it){
+  const m=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},m,512));
+  const key=await crypto.subtle.importKey('raw',bits.slice(0,32),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const auth=b64(await crypto.subtle.digest('SHA-256',bits.slice(32,64)));
+  bits.fill(0);
+  return {key,auth};
+}
+async function deriveLegacy(pw,salt,it){
   const m=await crypto.subtle.importKey('raw',TE.encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
-async function seal(data){
+async function sealObj(data){
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD},KEY,TE.encode(JSON.stringify(data)));
-  return JSON.stringify({v:2,kdf:'PBKDF2-SHA256',it:IT,salt:b64(SALT),iv:b64(iv),ct:b64(ct)});
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD3},KEY,TE.encode(JSON.stringify(data)));
+  return {v:3,kdf:'PBKDF2-SHA256',it:IT,salt:b64(SALT),iv:b64(iv),ct:b64(ct),ts:data.ts||Date.now()};
+}
+async function seal(data){return JSON.stringify(await sealObj(data));}
+async function decryptObj(o,key){
+  const p={name:'AES-GCM',iv:ub(o.iv)};
+  if(o.v===2)p.additionalData=AAD2; else if(o.v>=3)p.additionalData=AAD3;
+  return JSON.parse(TD.decode(await crypto.subtle.decrypt(p,key,ub(o.ct))));
 }
 async function unseal(str,pw){
-  const o=JSON.parse(str),salt=ub(o.salt),it=o.it||310000,key=await derive(pw,salt,it),p={name:'AES-GCM',iv:ub(o.iv)};
-  if(o.v>=2)p.additionalData=AAD;
-  return {d:JSON.parse(TD.decode(await crypto.subtle.decrypt(p,key,ub(o.ct)))),key,salt,it};
+  const o=typeof str==='string'?JSON.parse(str):str,salt=ub(o.salt),it=o.it||310000;
+  if(o.v>=3){const {key,auth}=await derivePair(pw,salt,it);return {d:await decryptObj(o,key),key,auth,salt,it,v:o.v};}
+  const key=await deriveLegacy(pw,salt,it);
+  return {d:await decryptObj(o,key),key,auth:null,salt,it,v:o.v||1};
 }
 
 /* ---------- Estado ---------- */
@@ -334,41 +355,99 @@ function layoutGalaxies(){
   S.people.forEach(p=>{if(p.x==null){const g=G(p.g)||gs[0];p.x=g.cx+(Math.random()-.5)*160;p.y=g.cy+(Math.random()-.5)*160;}p.vx=p.vy=0;});
 }
 
-/* ---------- Guardado ---------- */
-let tm=null; const status=t=>{const e=$('#st');if(e)e.textContent=t;};
-async function saveNow(){
-  clearTimeout(tm);tm=null;V.ts=Date.now();raw=await seal(V);
-  try{localStorage.setItem('cono-vault',raw);localStorage.setItem('cono-dirty','1');}catch(e){}
-  status('Guardado en este navegador · exporta para publicarlo');
+/* ---------- Guardado y sincronización cifrada ---------- */
+let tm=null,toastTm=null,saving=false,reSave=false;
+const status=t=>{const e=$('#st');if(e)e.textContent=t;};
+function toast(msg,isErr=false,ms=3200){
+  const el=$('#toast');if(!el)return;
+  el.textContent=msg;el.classList.toggle('err',!!isErr);el.classList.add('on');
+  clearTimeout(toastTm);toastTm=setTimeout(()=>el.classList.remove('on'),ms);
 }
-function persist(){clearTimeout(tm);status('Guardando…');tm=setTimeout(saveNow,400);}
-/* Cerrar sesión: guarda lo pendiente y recarga para borrar de memoria datos y clave. */
+async function pullCloud(force=false){
+  if(!CLOUD||!KEY||!AUTH)return false;
+  try{
+    const mr=await fetch('/api/vault',{cache:'no-store'});if(!mr.ok)return false;
+    const meta=await mr.json();if(!meta.exists||(!force&&(meta.ts||0)<=cloudTs))return false;
+    const or=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json','X-Vault-Auth':AUTH},body:JSON.stringify({action:'open'})});
+    if(!or.ok)return false;
+    const oj=await or.json(),d=wrap(await decryptObj(oj.vault,KEY));
+    V=d;V.ts=oj.vault.ts||d.ts||Date.now();S=V.seasons[V.current]||V.seasons[Object.keys(V.seasons)[0]];cloudTs=V.ts;
+    raw=JSON.stringify(oj.vault);try{localStorage.setItem('cono-vault',raw);localStorage.removeItem('cono-dirty');}catch(e){}
+    sel=null;iso=null;route=[];_n='';layoutGalaxies();renderLegend();renderPanel();seasUI();al=1;fit();
+    toast('Sincronizado con la última versión');return true;
+  }catch(e){return false;}
+}
+async function saveNow(){
+  clearTimeout(tm);tm=null;if(!KEY)return;
+  if(saving){reSave=true;return;}
+  saving=true;
+  try{
+    V.ts=Math.max(Date.now(),(cloudTs||0)+1);
+    const obj=await sealObj(V);raw=JSON.stringify(obj);
+    try{localStorage.setItem('cono-vault',raw);localStorage.setItem('cono-dirty','1');}catch(e){}
+    if(CLOUD&&AUTH){
+      const payload=cloudTs?{...obj,prevTs:cloudTs}:obj;
+      const r=await fetch('/api/vault',{method:'PUT',headers:{'Content-Type':'application/json','X-Vault-Auth':AUTH},body:JSON.stringify(payload)});
+      if(r.ok){
+        const j=await r.json();cloudTs=j.ts||obj.ts;V.ts=cloudTs;
+        try{localStorage.removeItem('cono-dirty');}catch(e){}
+        status('Guardado y cifrado en la nube');
+      }else if(r.status===409){
+        toast('Cambios más recientes detectados en otro dispositivo. Actualizando…',false,4200);
+        await pullCloud(true);
+      }else{
+        toast('Guardado en este dispositivo · reintentará sincronizar',true,4000);
+      }
+    }else{
+      status('Guardado en este navegador · exporta para copia de seguridad');
+    }
+  }catch(e){
+    if(CLOUD)toast('Sin conexión: guardado en este dispositivo',true,4000);
+  }finally{
+    saving=false;if(reSave){reSave=false;saveNow();}
+  }
+}
+function persist(){clearTimeout(tm);status('Guardando…');tm=setTimeout(saveNow,550);}
+/* Cerrar sesión: guarda lo pendiente y recarga para borrar de memoria datos y claves. */
 let locking=false;
-async function lock(){if(locking)return;locking=true;try{if(tm)await saveNow();}catch(e){}KEY=null;location.reload();}
+async function lock(){if(locking)return;locking=true;try{if(tm||saving)await saveNow();}catch(e){}KEY=null;AUTH=null;SALT=null;location.reload();}
 /* Bloqueo automático: 10 min sin actividad o 5 min con la pestaña oculta. */
 let lastAct=Date.now(),hiddenAt=0;
 for(const ev of['pointerdown','pointermove','keydown','wheel','touchstart'])addEventListener(ev,()=>{lastAct=Date.now();},{passive:true});
 setInterval(()=>{if(ready&&Date.now()-lastAct>10*60e3)lock();},15e3);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(ready&&hiddenAt&&Date.now()-hiddenAt>5*60e3)lock();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();return;}
+  if(ready&&hiddenAt&&Date.now()-hiddenAt>5*60e3){lock();return;}
+  if(ready&&CLOUD&&!tm&&!saving){
+    let dirty=false;try{dirty=!!localStorage.getItem('cono-dirty');}catch(e){}
+    if(dirty)saveNow();else pullCloud(false);
+  }
+});
 $('#exp').onclick=async()=>{
   raw=await seal(V);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='vault.json';a.click();
-  try{localStorage.removeItem('cono-dirty');}catch(e){}
-  status('Descargado: sube vault.json al repositorio');
+  if(!CLOUD)try{localStorage.removeItem('cono-dirty');}catch(e){}
+  toast('Copia cifrada vault.json descargada');
 };
 $('#lk').onclick=lock;
 
 /* ---------- Pantalla de acceso ---------- */
 (async function boot(){
-  let remote=null;
-  try{const r=await fetch('vault.json',{cache:'no-store'});if(r.ok)remote=await r.text();}catch(e){}
-  let local=null,dirty=false;
-  try{local=localStorage.getItem('cono-vault');dirty=!!localStorage.getItem('cono-dirty');}catch(e){}
+  let cloudMeta=null,remote=null,cloudErr='';
+  try{
+    const cr=await fetch('/api/vault',{cache:'no-store'});
+    if(cr.ok){const cj=await cr.json();if(cj&&cj.ok===true){CLOUD=true;if(cj.exists)cloudMeta=cj;}}
+    else if(cr.status===503){cloudErr='Almacenamiento en la nube aún sin conectar en Vercel (usando guardado local).';}
+  }catch(e){}
+  if(!CLOUD){try{const r=await fetch('vault.json',{cache:'no-store'});if(r.ok)remote=await r.text();}catch(e){}}
+  let local=null;
+  try{local=localStorage.getItem('cono-vault');}catch(e){}
   raw=local||remote;
-  const first=!raw,pwI=$('#pw'),p2=$('#pw2'),ck=$('#ck'),go=$('#go'),err=$('#err');
+  const first=!(cloudMeta||local||remote),pwI=$('#pw'),p2=$('#pw2'),ck=$('#ck'),go=$('#go'),err=$('#err');
   $('#lst').textContent=first?'Nuevo universo':'Acceso privado';
   $('#lt').textContent=first?'Crea tu contraseña':'Bienvenido de nuevo';
-  $('#ld').textContent=first?'Protege tu universo. Todo se cifra en este dispositivo antes de guardarse.':'Introduce tu contraseña para abrir tu universo.';
+  $('#ld').textContent=first?(CLOUD?'Protege tu universo. Se cifra en este dispositivo y se sincroniza cifrado en la nube.':'Protege tu universo. Todo se cifra en este dispositivo antes de guardarse.'):'Introduce tu contraseña para abrir tu universo.';
+  if(cloudErr)err.textContent=cloudErr;
   for(const id of['meter','mt','p2w','ckw'])$('#'+id).hidden=!first;
   $('#gt').textContent=first?'Crear mi universo':'Entrar';
   pwI.autocomplete=first?'new-password':'current-password';p2.required=first;
@@ -379,7 +458,7 @@ $('#lk').onclick=lock;
     if(!first)return;const v=pwI.value,s=score(v);
     document.querySelectorAll('#meter i').forEach((i,n)=>i.style.background=n<s?['#ff6b81','#ffb84d','#7be0a0','#5eead4'][s-1]:'');
     $('#mt').textContent=!v?'Consejo: una frase de 4 o más palabras es muy fuerte y fácil de recordar.':v.length<MIN?`Faltan ${MIN-v.length} caracteres (mínimo ${MIN}).`:s===1&&new Set(v.toLowerCase()).size<6?'Demasiado repetitiva.':['','Débil: alárgala a 16+ caracteres mezclando mayúsculas, números y símbolos, o usa una frase de 4+ palabras.','Casi: alárgala un poco más o usa una frase de 4+ palabras.','Fuerte.','Excelente.'][s];
-    err.textContent=p2.value&&v!==p2.value?'Las contraseñas no coinciden.':'';
+    err.textContent=p2.value&&v!==p2.value?'Las contraseñas no coinciden.':cloudErr;
     go.disabled=!(s>=3&&v===p2.value&&ck.checked);
   };
   pwI.oninput=p2.oninput=ck.onchange=upd;upd();
@@ -391,19 +470,42 @@ $('#lk').onclick=lock;
     const v=pwI.value;err.textContent='';go.disabled=true;
     $('#gt').textContent=first?'Cifrando…':'Abriendo…';go.insertAdjacentHTML('afterbegin','<i class="spin"></i>');
     try{
-      let best=null,upg=false;
-      for(const c of [...new Set([local,remote].filter(Boolean))]){try{const r=await unseal(c,v),d=wrap(r.d);if(!best||(d.ts||0)>(best.d.ts||0))best={...r,d};}catch(x){}}
+      let best=null,cloudKey=null,cloudAuth=null,cloudSalt=null,upg=false;
+      if(CLOUD&&cloudMeta){
+        cloudSalt=ub(cloudMeta.salt);
+        const pair=await derivePair(v,cloudSalt,cloudMeta.it||IT);
+        cloudKey=pair.key;cloudAuth=pair.auth;
+        const or=await fetch('/api/vault',{method:'POST',headers:{'Content-Type':'application/json','X-Vault-Auth':cloudAuth},body:JSON.stringify({action:'open'})});
+        if(or.status===429){const j=await or.json().catch(()=>({}));const e2=new Error(j.error||'Demasiados intentos. Espera unos minutos.');e2.rate=true;throw e2;}
+        if(or.status===401)throw new Error('bad');
+        if(!or.ok)throw new Error('cloud');
+        const oj=await or.json(),d=wrap(await decryptObj(oj.vault,cloudKey));
+        cloudTs=oj.vault.ts||d.ts||0;d.ts=cloudTs;
+        best={d,key:cloudKey,auth:cloudAuth,salt:cloudSalt,it:oj.vault.it||IT,v:oj.vault.v||3,src:'cloud'};
+      }
+      for(const c of [...new Set([local,remote].filter(Boolean))]){
+        try{const r=await unseal(c,v),d=wrap(r.d);if(!best||(d.ts||0)>(best.d.ts||0))best={...r,d,src:'local'};}catch(x){}
+      }
       if(!first&&!best)throw new Error('bad');
-      if(best&&best.it>=IT){KEY=best.key;SALT=best.salt;}
-      else{SALT=crypto.getRandomValues(new Uint8Array(16));KEY=await derive(v,SALT,IT);upg=!first;}
+      if(CLOUD&&cloudMeta){
+        KEY=cloudKey;AUTH=cloudAuth;SALT=cloudSalt;
+        if(best.src==='local')upg=true;
+      }else if(best&&best.v>=3&&best.it>=IT&&best.auth){
+        KEY=best.key;AUTH=best.auth;SALT=best.salt;if(CLOUD)upg=true;
+      }else{
+        SALT=crypto.getRandomValues(new Uint8Array(16));
+        const pair=await derivePair(v,SALT,IT);KEY=pair.key;AUTH=pair.auth;upg=!first||CLOUD;
+      }
       V=first?wrap(sample()):best.d;S=V.seasons[V.current];
       pwI.value='';p2.value='';
-      $('#lock').classList.add('warp');warpT0=performance.now();if(!RM)await new Promise(r=>setTimeout(r,850));$('#lock').remove();start();if(first||upg)persist();
+      $('#lock').classList.add('warp');warpT0=performance.now();if(!RM)await new Promise(r=>setTimeout(r,850));$('#lock').remove();start();
+      if(first||upg)saveNow();
     }catch(x){
-      fails++;const w=fails>=3?Math.min(60,2**(fails-2)):0;waitUntil=Date.now()+w*1000;
+      fails++;const w=x.rate?60:(fails>=3?Math.min(60,2**(fails-2)):0);waitUntil=Date.now()+w*1000;
       go.querySelector('.spin')?.remove();$('#gt').textContent=first?'Crear mi universo':'Entrar';
-      err.textContent='Contraseña incorrecta o datos dañados.'+(w?` Espera ${w} s para reintentar.`:'');
-      setTimeout(()=>{go.disabled=false;if(w)err.textContent='Contraseña incorrecta o datos dañados.';},w*1000);
+      const base=x.rate?x.message:'Contraseña incorrecta o datos dañados.';
+      err.textContent=base+(!x.rate&&w?` Espera ${w} s para reintentar.`:'');
+      setTimeout(()=>{go.disabled=false;if(w)err.textContent=base;},w*1000);
       const b=$('.lk');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');pwI.select();
     }
   };
@@ -641,7 +743,7 @@ function doPairs(plan,rp){
     if(!p){p={id:uid(),name:q.name,g:g.id,note:q.rel?`${cap(q.rel)} de ${q.ref}`:'',born:t0+i*25};S.people.push(p);np++;}map.set(q,p);});
   plan.links.forEach(([a,b])=>{const A=map.get(a),B=map.get(b);if(A&&B&&A!==B&&!hasLink(A.id,B.id)){S.links.push({a:A.id,b:B.id});nl++;}});
   sel=null;iso=null;route=[];layoutGalaxies();renderLegend();renderPanel();al=1;fit();persist();
-  $('#imp').innerHTML=`<div class="glass card"><h3>Importación terminada</h3><p>${np} personas · ${ng} galaxias · ${nl} conexiones en ${V.current}.</p><p>Tus datos están guardados cifrados en este navegador. Pulsa Exportar y sube solo el vault.json.</p><div class="btns"><button class="sn" id="id">Ver mi universo</button></div></div>`;
+  $('#imp').innerHTML=`<div class="glass card"><h3>Importación terminada</h3><p>${np} personas · ${ng} galaxias · ${nl} conexiones en ${V.current}.</p><p>${CLOUD?'Tus datos se han cifrado en tu navegador y guardado automáticamente en la nube. Ya puedes abrirlos desde cualquier móvil.':'Tus datos están guardados cifrados en este navegador. Pulsa Exportar si quieres una copia de seguridad.'}</p><div class="btns"><button class="sn" id="id">Ver mi universo</button></div></div>`;
   $('#id').onclick=()=>{$('#imp').style.display='none';};
 }
 /* ---------- Importar Excel / CSV (todo en el navegador) ---------- */
@@ -695,7 +797,7 @@ function doImport([cn,cg,cc,ct],mk){
       if(!b){if(!mk)return;b=add(x,a.g,'');ma++;}
       if(b!==a&&!hasLink(a.id,b.id)){S.links.push({a:a.id,b:b.id});nl++;}});}
   layoutGalaxies();renderLegend();al=1;fit();persist();
-  $('#imp').innerHTML=`<div class="glass card"><h3>Importación terminada</h3><p>${np} personas nuevas${ma?` (+${ma} creadas desde Conexiones)`:''} · ${ng} galaxias nuevas · ${nl} conexiones.</p><p>Tus datos están guardados cifrados en este navegador. Pulsa Exportar para publicar el archivo cifrado.</p><div class="btns"><button class="sn" id="id">Ver mi universo</button></div></div>`;
+  $('#imp').innerHTML=`<div class="glass card"><h3>Importación terminada</h3><p>${np} personas nuevas${ma?` (+${ma} creadas desde Conexiones)`:''} · ${ng} galaxias nuevas · ${nl} conexiones.</p><p>${CLOUD?'Tus datos se han cifrado en tu navegador y guardado automáticamente en la nube.':'Tus datos están guardados cifrados en este navegador. Pulsa Exportar si quieres una copia de seguridad.'}</p><div class="btns"><button class="sn" id="id">Ver mi universo</button></div></div>`;
   $('#id').onclick=()=>{$('#imp').style.display='none';};
 }
 /* ---------- Temporadas ---------- */

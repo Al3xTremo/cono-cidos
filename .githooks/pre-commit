@@ -19,8 +19,8 @@ if printf '%s\n' "$staged" | grep -qx 'vault.json'; then
   fi
 fi
 
-# 3) El hash CSP debe coincidir con el JavaScript actual.
-if printf '%s\n' "$staged" | grep -qx 'index.html'; then
+# 3) El hash CSP debe coincidir con el JavaScript actual en index.html y vercel.json.
+if printf '%s\n' "$staged" | grep -Eqx '(index\.html|vercel\.json)'; then
   powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/csp.ps1 -Check || exit 1
 fi
 exit 0
