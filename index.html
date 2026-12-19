@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qh6lyhaohadF3Rr7tvXXCaPegCEdsgsLXc+fdYc2b0s=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ibKMb1rfuL/ppPSsZroIggCbFpkRBpPl7IVG6cS1urk=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
@@ -318,15 +318,17 @@ function sample(){
   return {galaxies:g,people,links};
 }
 function layoutGalaxies(){
-  const gs=S.galaxies,mains=gs.filter(g=>!g.parent||!gs.some(x=>x.id===g.parent)),n=mains.length,R=n>1?340+n*18+Math.max(0,gs.length-n)*14:0;
-  mains.forEach((g,i)=>{g.a=i/n*Math.PI*2-Math.PI/2;g.cx=Math.cos(g.a)*R;g.cy=Math.sin(g.a)*R;});
-  mains.forEach(m=>{const ch=gs.filter(g=>g.parent===m.id),D=300+ch.length*45,st=Math.min(.9,290/D);ch.forEach((g,k)=>{g.a=m.a+(k-(ch.length-1)/2)*st;g.cx=m.cx+Math.cos(g.a)*D;g.cy=m.cy+Math.sin(g.a)*D;});});
-  /* Separa galaxias que se solapan (las principales se mueven menos que los sub-universos). */
+  const gs=S.galaxies,mains=gs.filter(g=>!g.parent||!gs.some(x=>x.id===g.parent)),n=mains.length,R=n>1?460+n*28+Math.max(0,gs.length-n)*20:0;
   const cnt={};S.people.forEach(p=>cnt[p.g]=(cnt[p.g]||0)+1);
-  const rr=gs.map(g=>(150+(cnt[g.id]||0)*16)*.62),wt=gs.map(g=>g.parent&&gs.some(x=>x.id===g.parent)?1:.25);
-  for(let it=0;it<400;it++){let mv=false;
+  const subs=m=>gs.filter(g=>g.parent===m.id),ws=mains.map(m=>1+subs(m).length*.55),tw=ws.reduce((a,b)=>a+b,0)||1;
+  let acc=-Math.PI/2;
+  mains.forEach((g,i)=>{const sl=ws[i]/tw*Math.PI*2;g.a=acc+sl/2;acc+=sl;g.cx=Math.cos(g.a)*R;g.cy=Math.sin(g.a)*R;});
+  mains.forEach(m=>{const ch=subs(m),D=370+ch.length*60,st=Math.min(.82,Math.max(.46,380/D));ch.forEach((g,k)=>{g.a=m.a+(k-(ch.length-1)/2)*st;g.cx=m.cx+Math.cos(g.a)*D;g.cy=m.cy+Math.sin(g.a)*D;});});
+  /* Separa galaxias con margen amplio para que no se apelotonen ni se pisen etiquetas. */
+  const rr=gs.map(g=>(150+(cnt[g.id]||0)*16)*.78),wt=gs.map(g=>g.parent&&gs.some(x=>x.id===g.parent)?1:.35);
+  for(let it=0;it<500;it++){let mv=false;
     for(let i=0;i<gs.length;i++)for(let j=i+1;j<gs.length;j++){const A=gs[i],B=gs[j];let dx=B.cx-A.cx,dy=B.cy-A.cy,d=Math.hypot(dx,dy);
-      if(d<.01){dx=Math.cos(i+j);dy=Math.sin(i+j);d=1;}const need=rr[i]+rr[j]+90;if(d>=need)continue;
+      if(d<.01){dx=Math.cos(i+j);dy=Math.sin(i+j);d=1;}const need=rr[i]+rr[j]+150;if(d>=need)continue;
       const s=(need-d)/(wt[i]+wt[j]);dx/=d;dy/=d;A.cx-=dx*s*wt[i];A.cy-=dy*s*wt[i];B.cx+=dx*s*wt[j];B.cy+=dy*s*wt[j];mv=true;}
     if(!mv)break;}
   S.people.forEach(p=>{if(p.x==null){const g=G(p.g)||gs[0];p.x=g.cx+(Math.random()-.5)*160;p.y=g.cy+(Math.random()-.5)*160;}p.vx=p.vy=0;});
@@ -409,20 +411,20 @@ $('#lk').onclick=lock;
 
 /* ---------- Física ---------- */
 function tick(){
-  const ps=S.people,n=ps.length,gc={},cxn={};
+  const ps=S.people,n=ps.length,gc={},cxn={},ef=.4+al;
   for(const p of ps)gc[p.g]=(gc[p.g]||0)+1;
   for(const l of S.links){const a=P(l.a),b=P(l.b);if(a&&b&&a.g!==b.g){cxn[a.id]=(cxn[a.id]||0)+1;cxn[b.id]=(cxn[b.id]||0)+1;}}
   for(let i=0;i<n;i++){const a=ps[i];
-    for(let j=i+1;j<n;j++){const b=ps[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.5;if(d2>90000)continue;
-      const f=(a.g===b.g?2600:900)/d2*al,d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;}
-    const g=G(a.g);if(g){const rx=a.x-g.cx,ry=a.y-g.cy,m=gc[a.g]||1,r=150+m*16,lim=m<=1?24:Math.min(r*.42,42+Math.sqrt(m)*26),dist=Math.hypot(rx,ry);
-      a.vx+=-rx*.009*(.4+al)-ry*.0008;a.vy+=-ry*.009*(.4+al)+rx*.0008;
+    for(let j=i+1;j<n;j++){const b=ps[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+1;if(d2>160000)continue;
+      const f=(a.g===b.g?3200:900)/d2*ef,d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;}
+    const g=G(a.g);if(g){const rx=a.x-g.cx,ry=a.y-g.cy,m=gc[a.g]||1,r=150+m*16,lim=m<=1?22:Math.min(r*.46,58+Math.sqrt(m)*32),dist=Math.hypot(rx,ry);
+      a.vx+=-rx*.0045*ef-ry*.0006;a.vy+=-ry*.0045*ef+rx*.0006;
       if(dist>lim){const ex=(dist-lim)*.08/dist;a.vx-=rx*ex;a.vy-=ry*ex;}}
   }
   for(const l of S.links){const a=P(l.a),b=P(l.b);if(!a||!b)continue;
     const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
-    if(a.g===b.g){const f=(d-100)*.012*(.3+al),fx=dx/d*f,fy=dy/d*f;a.vx+=fx;a.vy+=fy;b.vx-=fx;b.vy-=fy;}
-    else{const ux=dx/d,uy=dy/d,s=.85*(.3+al);a.vx+=ux*s/(cxn[a.id]||1);a.vy+=uy*s/(cxn[a.id]||1);b.vx-=ux*s/(cxn[b.id]||1);b.vy-=uy*s/(cxn[b.id]||1);}}
+    if(a.g===b.g){const f=(d-115)*.01*ef,fx=dx/d*f,fy=dy/d*f;a.vx+=fx;a.vy+=fy;b.vx-=fx;b.vy-=fy;}
+    else{const ux=dx/d,uy=dy/d,s=.45*ef;a.vx+=ux*s/(cxn[a.id]||1);a.vy+=uy*s/(cxn[a.id]||1);b.vx-=ux*s/(cxn[b.id]||1);b.vy-=uy*s/(cxn[b.id]||1);}}
   for(const p of ps){if(p.drag)continue;p.vx*=.84;p.vy*=.84;p.x+=p.vx;p.y+=p.vy;}
   al=Math.max(.08,al*.985);
 }
@@ -441,7 +443,7 @@ function draw(t){
   const k=T.k,focus=sel||hov,rs=new Set(route),ng=S.galaxies.length,deg={},F='Manrope,system-ui,sans-serif';
   for(const l of S.links){deg[l.a]=(deg[l.a]||0)+1;deg[l.b]=(deg[l.b]||0)+1;}
   const nm=S.galaxies.filter(g=>!g.parent||!S.galaxies.some(x=>x.id===g.parent)).length;
-  if(nm>1){cx.strokeStyle='rgba(160,175,255,.08)';cx.lineWidth=1;cx.setLineDash([2,9]);cx.beginPath();cx.arc(sx(0),sy(0),(340+nm*18+Math.max(0,ng-nm)*14)*k,0,6.283);cx.stroke();cx.setLineDash([]);}
+  if(nm>1){cx.strokeStyle='rgba(160,175,255,.08)';cx.lineWidth=1;cx.setLineDash([2,9]);cx.beginPath();cx.arc(sx(0),sy(0),(460+nm*28+Math.max(0,ng-nm)*20)*k,0,6.283);cx.stroke();cx.setLineDash([]);}
   let gr=cx.createRadialGradient(sx(0),sy(0),0,sx(0),sy(0),80*k);gr.addColorStop(0,'rgba(255,246,222,.95)');gr.addColorStop(.18,'rgba(255,214,140,.35)');gr.addColorStop(1,'rgba(255,214,140,0)');
   cx.fillStyle=gr;cx.beginPath();cx.arc(sx(0),sy(0),80*k,0,6.283);cx.fill();
   const gl=[],ov=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
@@ -452,8 +454,8 @@ function draw(t){
     cx.strokeStyle=g.color+'26';cx.lineWidth=1;for(const q of[.5,.78]){cx.beginPath();cx.ellipse(X,Y,r*q,r*q*.62,-.35,0,6.283);cx.stroke();}
     const sub=!!(g.parent&&G(g.parent)),f1=sub?Math.max(10,12*k):Math.max(11,14*k),f2=Math.max(10,11*k),gap=16*Math.max(.8,k),nm=g.name.toUpperCase();
     cx.textAlign='center';cx.font=`700 ${f1}px ${F}`;cx.letterSpacing=sub?'3px':'5px';
-    const tw=cx.measureText(nm).width,bh=f1+gap+4;let ly=Y-r*.68;
-    for(const c of[Y-r*.68,Y+r*.5,Y-r*.9,Y+r*.75,Y-r*.4]){if(!gl.some(o=>ov(o,[X-tw/2-6,c-f1-2,tw+12,bh]))){ly=c;break;}}
+    const tw=cx.measureText(nm).width,bh=f1+gap+4;let ly=Y-r*.82;
+    for(const c of[Y-r*.82,Y+r*.72,Y-r*.98,Y+r*.88,Y-r*.62]){if(!gl.some(o=>ov(o,[X-tw/2-6,c-f1-2,tw+12,bh]))){ly=c;break;}}
     gl.push([X-tw/2-6,ly-f1-2,tw+12,bh]);
     cx.fillStyle=g.color;cx.globalAlpha=.9;cx.fillText(nm,X,ly);cx.letterSpacing='0px';
     cx.globalAlpha=.55;cx.font=`500 ${f2}px ${F}`;cx.fillText(m+(m===1?' persona':' personas'),X,ly+gap);cx.globalAlpha=1;
@@ -721,10 +723,10 @@ function renderSeas(){
 $('#ss').onclick=()=>{const el=$('#seas');if(el.style.display==='block'){el.style.display='none';return;}$('#sum').style.display='none';renderSeas();el.style.display='block';};
 function fit(){const ps=S.people;if(!ps.length)return;let a=1e9,b=1e9,c=-1e9,d=-1e9;
   for(const p of ps){a=Math.min(a,p.x);c=Math.max(c,p.x);b=Math.min(b,p.y);d=Math.max(d,p.y);}
-  for(const g of S.galaxies){const m=ps.filter(p=>p.g===g.id).length,r=150+m*16;a=Math.min(a,g.cx-r*.85);c=Math.max(c,g.cx+r*.85);b=Math.min(b,g.cy-r*.82);d=Math.max(d,g.cy+r*.7);}
+  for(const g of S.galaxies){const m=ps.filter(p=>p.g===g.id).length,r=150+m*16;a=Math.min(a,g.cx-r*.9);c=Math.max(c,g.cx+r*.9);b=Math.min(b,g.cy-r*.96);d=Math.max(d,g.cy+r*.78);}
   const pT=92,pB=($('#legend')?.offsetHeight||0)+40,pX=40,aw=Math.max(200,W-pX*2),ah=Math.max(200,H-pT-pB);
-  const k=Math.min(1.3,Math.max(.18,Math.min(aw/(c-a+40),ah/(d-b+40))));T.k=k;T.x=W/2-(a+c)/2*k;T.y=pT+ah/2-(b+d)/2*k;}
-const zoomBy=f=>{const k=Math.min(2.5,Math.max(.18,T.k*f));T.x=W/2-(W/2-T.x)*k/T.k;T.y=H/2-(H/2-T.y)*k/T.k;T.k=k;};
+  const k=Math.min(1.3,Math.max(.12,Math.min(aw/(c-a+60),ah/(d-b+60))));T.k=k;T.x=W/2-(a+c)/2*k;T.y=pT+ah/2-(b+d)/2*k;}
+const zoomBy=f=>{const k=Math.min(2.5,Math.max(.12,T.k*f));T.x=W/2-(W/2-T.x)*k/T.k;T.y=H/2-(H/2-T.y)*k/T.k;T.k=k;};
 $('#zi').onclick=()=>zoomBy(1.25);$('#zo').onclick=()=>zoomBy(.8);$('#zf').onclick=fit;
 /* ---------- Interacción ---------- */
 const pick=(mx,my)=>{let best=null,bd=1e9;for(const p of S.people){const d=Math.hypot(sx(p.x)-mx,sy(p.y)-my);if(d<rad(p)*Math.max(.7,T.k)+8&&d<bd){best=p;bd=d;}}return best;};
@@ -738,7 +740,7 @@ cv.addEventListener('pointermove',e=>{
 cv.addEventListener('pointerup',()=>{
   if(drag){drag.drag=false;if(!moved)select(drag.id);else persist();drag=null;}
   else if(pan){if(!moved)select(null);pan=null;cv.classList.remove('go');}});
-cv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.min(2.5,Math.max(.18,T.k*Math.exp(-e.deltaY*.0012)));
+cv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.min(2.5,Math.max(.12,T.k*Math.exp(-e.deltaY*.0012)));
   T.x=e.clientX-(e.clientX-T.x)*k/T.k;T.y=e.clientY-(e.clientY-T.y)*k/T.k;T.k=k;},{passive:false});
 function fly(x,y,k=.9){T.k=k;T.x=W/2-x*k-(innerWidth>700&&sel?160:0);T.y=H/2-y*k;}
 
