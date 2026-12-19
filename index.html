@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RUu7aW7QFXJlgjbLm8aw6vOMvy3zd9/RABuhFpECTP0=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tMsfmCRKdExjws/FnUa+6mGzJcaYp0fhEK0hhq8zpKY=' https://cdn.sheetjs.com; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; frame-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
@@ -376,7 +376,7 @@ $('#lk').onclick=lock;
   const upd=()=>{
     if(!first)return;const v=pwI.value,s=score(v);
     document.querySelectorAll('#meter i').forEach((i,n)=>i.style.background=n<s?['#ff6b81','#ffb84d','#7be0a0','#5eead4'][s-1]:'');
-    $('#mt').textContent=!v?'Consejo: una frase de 4 o más palabras es muy fuerte y fácil de recordar.':v.length<MIN?`Faltan ${MIN-v.length} caracteres (mínimo ${MIN}).`:['','Demasiado repetitiva.','Aún débil: usa 16+ caracteres o una frase de 4 palabras.','Fuerte.','Excelente.'][s];
+    $('#mt').textContent=!v?'Consejo: una frase de 4 o más palabras es muy fuerte y fácil de recordar.':v.length<MIN?`Faltan ${MIN-v.length} caracteres (mínimo ${MIN}).`:s===1&&new Set(v.toLowerCase()).size<6?'Demasiado repetitiva.':['','Débil: alárgala a 16+ caracteres mezclando mayúsculas, números y símbolos, o usa una frase de 4+ palabras.','Casi: alárgala un poco más o usa una frase de 4+ palabras.','Fuerte.','Excelente.'][s];
     err.textContent=p2.value&&v!==p2.value?'Las contraseñas no coinciden.':'';
     go.disabled=!(s>=3&&v===p2.value&&ck.checked);
   };
