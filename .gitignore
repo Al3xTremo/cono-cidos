@@ -1,0 +1,23 @@
+# Datos personales en claro (NUNCA subir a Git)
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.tsv
+*.ods
+*.numbers
+_tmp*
+.env*
+node_modules/
+
+# Notas de traspaso y exportaciones
+HANDOFF.md
+HANDOFF-*.md
+manifest-*.json
+conversations-*.zip
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Nota: vault.json va cifrado con AES-256 y se publica intencionadamente en GitHub Pages.
